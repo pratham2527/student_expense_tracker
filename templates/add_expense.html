@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit Expense' if mode == 'edit' else 'Add Expense' }} | Student Expense Tracker{% endblock %}
+{% block page_heading %}{{ 'Edit Expense' if mode == 'edit' else 'Add New Expense' }}{% endblock %}
+{% block page_subheading %}{{ 'Update an existing transaction record' if mode == 'edit' else 'Log a daily expense to your SQLite ledger' }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-lg-8">
+    <div class="card-modern p-4 p-md-5">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+          <h2 class="h5 fw-bold mb-1">
+            <i class="bi {{ 'bi-pencil-square' if mode == 'edit' else 'bi-plus-circle-fill' }} me-2 text-primary"></i>
+            {{ 'Update Expense Details' if mode == 'edit' else 'Expense Details' }}
+          </h2>
+          <p class="text-muted small mb-0">All fields are validated before saving permanently.</p>
+        </div>
+        <a href="{{ url_for('transactions') }}" class="btn btn-light btn-sm rounded-3">
+          <i class="bi bi-arrow-left me-1"></i> Back to History
+        </a>
+      </div>
+
+      <form
+        method="POST"
+        action="{{ url_for('edit_expense', expense_id=expense['id']) if mode == 'edit' else url_for('add_expense') }}"
+      >
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <label for="amount" class="form-label fw-semibold small">
+              Amount ({{ g.user['currency_symbol'] }}) <span class="text-danger">*</span>
+            </label>
+            <div class="input-group">
+              <span class="input-group-text bg-light fw-bold">{{ g.user['currency_symbol'] }}</span>
+              <input
+                type="number"
+                step="0.01"
+                min="0.01"
+                max="10000000"
+                class="form-control"
+                id="amount"
+                name="amount"
+                value="{{ expense.get('amount', '') if expense is mapping else expense['amount'] }}"
+                placeholder="e.g. 150.00"
+                required
+              />
+            </div>
+          </div>
+
+          <div class="col-md-6">
+            <label for="expense_date" class="form-label fw-semibold small">
+              Transaction Date <span class="text-danger">*</span>
+            </label>
+            <input
+              type="date"
+              class="form-control"
+              id="expense_date"
+              name="expense_date"
+              value="{{ expense.get('expense_date', today_str) if expense is mapping else expense['expense_date'] }}"
+              required
+            />
+          </div>
+        </div>
+
+        <!-- Category Dropdown + Interactive Quick-Select Chips -->
+        {% set selected_cat = (expense.get('category', 'Food') if expense is mapping else expense['category']) %}
+        <div class="mb-4">
+          <label for="categorySelect" class="form-label fw-semibold small">
+            Expense Category <span class="text-danger">*</span>
+          </label>
+          <select class="form-select mb-3" id="categorySelect" name="category" required>
+            {% for cat in categories %}
+              <option value="{{ cat }}" {% if selected_cat == cat %}selected{% endif %}>{{ cat }}</option>
+            {% endfor %}
+          </select>
+
+          <div class="category-chip-grid">
+            {% for cat in categories %}
+              {% set meta = category_meta.get(cat, category_meta['Other']) %}
+              <div class="category-chip {% if selected_cat == cat %}selected{% endif %}" data-category="{{ cat }}">
+                <i class="bi {{ meta['icon'] }}" style="color: {{ meta['color'] }};"></i>
+                <span>{{ cat }}</span>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <label for="description" class="form-label fw-semibold small">
+            Description <span class="text-danger">*</span>
+          </label>
+          <input
+            type="text"
+            class="form-control"
+            id="description"
+            name="description"
+            maxlength="200"
+            value="{{ expense.get('description', '') if expense is mapping else expense['description'] }}"
+            placeholder="e.g. Campus canteen lunch, Metro card recharge, DBMS textbook"
+            required
+          />
+          <div class="form-text">Short note to identify this expense (max 200 characters).</div>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2">
+          <a href="{{ url_for('transactions') }}" class="btn btn-light rounded-3 px-4">Cancel</a>
+          <button type="submit" class="btn btn-brand px-4">
+            <i class="bi bi-check2-circle me-1"></i>
+            {{ 'Save Changes' if mode == 'edit' else 'Save Expense' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

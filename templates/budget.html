@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+{% block title %}Monthly Budget | Student Expense Tracker{% endblock %}
+{% block page_heading %}Budget Management{% endblock %}
+{% block page_subheading %}Set monthly spending limits and monitor utilization{% endblock %}
+
+{% block content %}
+{% set cur = g.user['currency_symbol'] %}
+
+<!-- Exceeded / Warning Alert -->
+{% if summary.status == 'exceeded' %}
+  <div class="alert alert-danger d-flex align-items-center gap-3 rounded-4 shadow-sm mb-4" role="alert">
+    <i class="bi bi-exclamation-octagon-fill fs-4"></i>
+    <div>
+      <strong>Budget Exceeded for {{ selected_month_label }}!</strong>
+      You have spent {{ cur }}{{ "%.2f"|format(summary.total_spent) }}, which is
+      {{ cur }}{{ "%.2f"|format(summary.remaining|abs) }} over your {{ cur }}{{ "%.2f"|format(summary.monthly_limit) }} limit.
+    </div>
+  </div>
+{% elif summary.status == 'warning' %}
+  <div class="alert alert-warning d-flex align-items-center gap-3 rounded-4 shadow-sm mb-4" role="alert">
+    <i class="bi bi-exclamation-triangle-fill fs-4"></i>
+    <div>
+      <strong>High Utilization Alert:</strong> You have already used {{ summary.utilization }}% of your {{ selected_month_label }} budget.
+    </div>
+  </div>
+{% endif %}
+
+<div class="row g-4 mb-4">
+  <!-- Set Budget Form -->
+  <div class="col-12 col-lg-5">
+    <div class="card-modern p-4 h-100">
+      <h2 class="h6 fw-bold mb-1">Set or Update Monthly Budget</h2>
+      <p class="text-muted small mb-4">Choose a month and define your target spending limit.</p>
+
+      <!-- Month Switcher -->
+      <form method="GET" action="{{ url_for('budget') }}" class="mb-4 pb-3 border-bottom">
+        <label for="viewMonth" class="form-label small fw-semibold">Inspect Month</label>
+        <div class="d-flex gap-2">
+          <input type="month" class="form-control" id="viewMonth" name="month" value="{{ selected_month }}" required />
+          <button type="submit" class="btn btn-soft px-3">Load</button>
+        </div>
+      </form>
+
+      <!-- Budget Save Form -->
+      <form method="POST" action="{{ url_for('budget') }}">
+        <input type="hidden" name="month" value="{{ selected_month }}" />
+        <div class="mb-3">
+          <label for="monthly_limit" class="form-label small fw-semibold">
+            Budget Limit for {{ selected_month_label }} ({{ cur }})
+          </label>
+          <div class="input-group">
+            <span class="input-group-text bg-light fw-bold">{{ cur }}</span>
+            <input
+              type="number"
+              step="0.01"
+              min="1"
+              max="10000000"
+              class="form-control"
+              id="monthly_limit"
+              name="monthly_limit"
+              value="{{ '%.2f'|format(summary.monthly_limit) if summary.has_budget else '' }}"
+              placeholder="e.g. 10000"
+              required
+            />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-brand w-100">
+          <i class="bi bi-check2-circle me-1"></i> Save Budget for {{ selected_month_label }}
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Budget Utilization Overview -->
+  <div class="col-12 col-lg-7">
+    <div class="card-modern p-4 h-100 d-flex flex-column justify-content-between">
+      <div>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div>
+            <h2 class="h6 fw-bold mb-0">{{ selected_month_label }} Budget Status</h2>
+            <small class="text-muted">Automatically calculated from your saved expenses</small>
+          </div>
+          {% if summary.status == 'exceeded' %}
+            <span class="badge bg-danger-subtle text-danger rounded-pill px-3 py-2">Over Budget</span>
+          {% elif summary.status == 'warning' %}
+            <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill px-3 py-2">Warning (&ge;80%)</span>
+          {% elif summary.status == 'healthy' %}
+            <span class="badge bg-success-subtle text-success rounded-pill px-3 py-2">On Track</span>
+          {% else %}
+            <span class="badge bg-secondary-subtle text-secondary rounded-pill px-3 py-2">No Limit Set</span>
+          {% endif %}
+        </div>
+
+        <div class="row g-3 my-2">
+          <div class="col-4">
+            <div class="p-3 rounded-4 bg-light">
+              <div class="text-muted small">Budget Limit</div>
+              <div class="h5 fw-bold mb-0 mt-1">
+                {% if summary.has_budget %}{{ cur }}{{ "%.2f"|format(summary.monthly_limit) }}{% else %}--{% endif %}
+              </div>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="p-3 rounded-4 bg-light">
+              <div class="text-muted small">Total Spent</div>
+              <div class="h5 fw-bold mb-0 mt-1 text-primary">{{ cur }}{{ "%.2f"|format(summary.total_spent) }}</div>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="p-3 rounded-4 bg-light">
+              <div class="text-muted small">Remaining</div>
+              <div class="h5 fw-bold mb-0 mt-1 {% if summary.has_budget and summary.remaining < 0 %}text-danger{% elif summary.has_budget %}text-success{% endif %}">
+                {% if summary.has_budget %}
+                  {% if summary.remaining < 0 %}-{% endif %}{{ cur }}{{ "%.2f"|format(summary.remaining|abs) }}
+                {% else %}
+                  --
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Utilization Progress Bar -->
+        <div class="mt-4">
+          <div class="d-flex justify-content-between small fw-semibold mb-2">
+            <span>Budget Utilisation</span>
+            <span>{{ summary.utilization }}%</span>
+          </div>
+          {% set bar_width = [summary.utilization, 100]|min %}
+          <div class="progress" style="height: 14px; border-radius: 999px;">
+            <div
+              class="progress-bar {% if summary.status == 'exceeded' %}bg-danger{% elif summary.status == 'warning' %}bg-warning{% else %}bg-primary{% endif %}"
+              role="progressbar"
+              style="width: {{ bar_width }}%;"
+              aria-valuenow="{{ summary.utilization }}"
+              aria-valuemin="0"
+              aria-valuemax="100"
+            ></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Category Breakdown for Selected Month -->
+      <div class="mt-4 pt-3 border-top">
+        <div class="small fw-semibold text-muted mb-2">Spending by Category ({{ selected_month_label }})</div>
+        {% if category_breakdown %}
+          <div class="d-flex flex-wrap gap-2">
+            {% for row in category_breakdown %}
+              {% set meta = category_meta.get(row['category'], category_meta['Other']) %}
+              <span class="category-pill">
+                <i class="bi {{ meta['icon'] }}" style="color: {{ meta['color'] }};"></i>
+                {{ row['category'] }}: <strong>{{ cur }}{{ "%.2f"|format(row['total']) }}</strong>
+              </span>
+            {% endfor %}
+          </div>
+        {% else %}
+          <span class="text-muted small">No expenses recorded in {{ selected_month_label }} yet.</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Past Budgets History -->
+<div class="card-modern overflow-hidden">
+  <div class="p-4 pb-3 border-bottom">
+    <h2 class="h6 fw-bold mb-0">Budget History</h2>
+    <small class="text-muted">Compare planned monthly budgets with actual spending</small>
+  </div>
+  {% if budget_history %}
+    <div class="table-responsive">
+      <table class="table table-modern align-middle">
+        <thead>
+          <tr>
+            <th>Month</th>
+            <th class="text-end">Budget Limit</th>
+            <th class="text-end">Actual Spent</th>
+            <th class="text-end">Remaining</th>
+            <th class="text-end">Utilisation</th>
+            <th class="text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in budget_history %}
+            <tr>
+              <td class="fw-semibold">{{ row.month_label }}</td>
+              <td class="text-end">{{ cur }}{{ "%.2f"|format(row.monthly_limit) }}</td>
+              <td class="text-end">{{ cur }}{{ "%.2f"|format(row.actual_spent) }}</td>
+              <td class="text-end fw-semibold {% if row.remaining < 0 %}text-danger{% else %}text-success{% endif %}">
+                {% if row.remaining < 0 %}-{% endif %}{{ cur }}{{ "%.2f"|format(row.remaining|abs) }}
+              </td>
+              <td class="text-end">
+                <span class="badge {% if row.utilization > 100 %}bg-danger-subtle text-danger{% elif row.utilization >= 80 %}bg-warning-subtle text-warning-emphasis{% else %}bg-success-subtle text-success{% endif %} rounded-pill px-2 py-1">
+                  {{ row.utilization }}%
+                </span>
+              </td>
+              <td class="text-end">
+                <a href="{{ url_for('budget', month=row.month) }}" class="btn btn-soft btn-sm">Inspect</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="p-4 text-center text-muted small">
+      No monthly budgets saved yet. Use the form above to set your first monthly budget.
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

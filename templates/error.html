@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Error {{ error_code }} | Student Expense Tracker{% endblock %}
+
+{% block auth_content %}
+<div class="auth-wrapper">
+  <div class="auth-card text-center p-5">
+    <div class="display-5 fw-bold text-primary mb-2">{{ error_code }}</div>
+    <h1 class="h5 fw-bold mb-2">Oops! Something went wrong</h1>
+    <p class="text-muted small mb-4">{{ error_message }}</p>
+    <a href="{{ url_for('index') }}" class="btn btn-brand">Return Home</a>
+  </div>
+</div>
+{% endblock %}

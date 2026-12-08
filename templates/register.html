@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Register | Student Expense Tracker{% endblock %}
+
+{% block auth_content %}
+<div class="auth-wrapper">
+  <div class="auth-card auth-card-wide">
+    <div class="auth-header">
+      <div class="auth-logo-badge">
+        <i class="bi bi-person-plus-fill"></i>
+      </div>
+      <h2 class="h4 fw-bold mb-1">Create Student Account</h2>
+      <p class="mb-0 opacity-75 small">Start tracking expenses, budgets, and monthly reports</p>
+    </div>
+
+    <div class="auth-body">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show rounded-3 small" role="alert">
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <form method="POST" action="{{ url_for('register') }}">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label for="full_name" class="form-label fw-semibold small">Full Name <span class="text-danger">*</span></label>
+            <input
+              type="text"
+              class="form-control"
+              id="full_name"
+              name="full_name"
+              value="{{ form_data.get('full_name', '') }}"
+              placeholder="e.g. Priya Nair"
+              minlength="2"
+              maxlength="80"
+              required
+            />
+          </div>
+
+          <div class="col-md-6">
+            <label for="email" class="form-label fw-semibold small">Email Address <span class="text-danger">*</span></label>
+            <input
+              type="email"
+              class="form-control"
+              id="email"
+              name="email"
+              value="{{ form_data.get('email', '') }}"
+              placeholder="priya@college.edu"
+              required
+            />
+          </div>
+
+          <div class="col-md-6">
+            <label for="college" class="form-label fw-semibold small">College / University</label>
+            <input
+              type="text"
+              class="form-control"
+              id="college"
+              name="college"
+              value="{{ form_data.get('college', '') }}"
+              placeholder="Optional"
+            />
+          </div>
+
+          <div class="col-md-4">
+            <label for="semester" class="form-label fw-semibold small">Semester / Branch</label>
+            <input
+              type="text"
+              class="form-control"
+              id="semester"
+              name="semester"
+              value="{{ form_data.get('semester', '5th Semester CSE') }}"
+              placeholder="5th Semester CSE"
+            />
+          </div>
+
+          <div class="col-md-2">
+            <label for="currency_symbol" class="form-label fw-semibold small">Currency</label>
+            <select class="form-select" id="currency_symbol" name="currency_symbol">
+              {% for sym in currency_options %}
+                <option value="{{ sym }}" {% if form_data.get('currency_symbol', '₹') == sym %}selected{% endif %}>{{ sym }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="col-md-6">
+            <label for="password" class="form-label fw-semibold small">Password <span class="text-danger">*</span></label>
+            <input
+              type="password"
+              class="form-control"
+              id="password"
+              name="password"
+              minlength="6"
+              placeholder="Minimum 6 characters"
+              required
+            />
+          </div>
+
+          <div class="col-md-6">
+            <label for="confirm_password" class="form-label fw-semibold small">Confirm Password <span class="text-danger">*</span></label>
+            <input
+              type="password"
+              class="form-control"
+              id="confirm_password"
+              name="confirm_password"
+              minlength="6"
+              placeholder="Re-enter password"
+              required
+            />
+            <div id="passwordMatchFeedback" class="form-text"></div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-brand w-100 py-2 mt-4 mb-3">
+          <i class="bi bi-check-circle me-1"></i> Register & Open Dashboard
+        </button>
+      </form>
+
+      <p class="text-center text-muted small mb-0">
+        Already have an account?
+        <a href="{{ url_for('login') }}" class="fw-semibold text-decoration-none" style="color: var(--primary-indigo);">
+          Sign in here
+        </a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

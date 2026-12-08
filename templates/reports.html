@@ -1,0 +1,305 @@
+{% extends "base.html" %}
+{% block title %}Reports & Analytics | Student Expense Tracker{% endblock %}
+{% block page_heading %}Reports & Analytics{% endblock %}
+{% block page_subheading %}Daily, monthly, and category-wise financial insights{% endblock %}
+
+{% block content %}
+{% set cur = g.user['currency_symbol'] %}
+
+<!-- Filter Controls -->
+<div class="card-modern p-4 mb-4">
+  <form method="GET" action="{{ url_for('reports') }}" class="row g-3 align-items-end">
+    <div class="col-6 col-md-3">
+      <label for="reportMonth" class="form-label small fw-semibold">Month</label>
+      <input type="month" class="form-control" id="reportMonth" name="month" value="{{ selected_month }}" />
+    </div>
+
+    <div class="col-6 col-md-3">
+      <label for="reportCategory" class="form-label small fw-semibold">Category</label>
+      <select class="form-select" id="reportCategory" name="category">
+        <option value="">All Categories</option>
+        {% for cat in categories %}
+          <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="col-6 col-md-2">
+      <label for="reportStart" class="form-label small fw-semibold">Custom From</label>
+      <input type="date" class="form-control" id="reportStart" name="start_date" value="{{ start_date }}" />
+    </div>
+
+    <div class="col-6 col-md-2">
+      <label for="reportEnd" class="form-label small fw-semibold">Custom To</label>
+      <input type="date" class="form-control" id="reportEnd" name="end_date" value="{{ end_date }}" />
+    </div>
+
+    <div class="col-12 col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-brand w-100">Analyze</button>
+      <a href="{{ url_for('reports') }}" class="btn btn-light rounded-3" title="Reset Filters">
+        <i class="bi bi-arrow-counterclockwise"></i>
+      </a>
+    </div>
+  </form>
+  <div class="small text-muted mt-2">
+    Active period: <strong>{{ period_label }}</strong>
+    {% if selected_category %} &middot; Category: <strong>{{ selected_category }}</strong>{% endif %}
+    {% if start_date or end_date %} (custom date range overrides month selector){% endif %}
+  </div>
+</div>
+
+<!-- Analytics KPI Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="card-modern p-3 h-100">
+      <div class="small text-muted fw-semibold">TOTAL SPENT</div>
+      <div class="h4 fw-bold mt-1 mb-0 text-primary">{{ cur }}{{ "%.2f"|format(kpis.total_spent) }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card-modern p-3 h-100">
+      <div class="small text-muted fw-semibold">TRANSACTIONS</div>
+      <div class="h4 fw-bold mt-1 mb-0">{{ kpis.tx_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card-modern p-3 h-100">
+      <div class="small text-muted fw-semibold">DAILY AVERAGE (ACTIVE DAYS)</div>
+      <div class="h4 fw-bold mt-1 mb-0">{{ cur }}{{ "%.2f"|format(kpis.daily_average) }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card-modern p-3 h-100">
+      <div class="small text-muted fw-semibold">HIGHEST EXPENSE</div>
+      <div class="h4 fw-bold mt-1 mb-0">{{ cur }}{{ "%.2f"|format(kpis.max_tx) }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- Interactive Charts: Pie + Monthly Bar -->
+<div class="row g-4 mb-4">
+  <div class="col-12 col-lg-5">
+    <div class="card-modern p-4 h-100">
+      <h2 class="h6 fw-bold mb-1">Category-wise Pie Chart</h2>
+      <small class="text-muted d-block mb-3">Distribution for {{ period_label }}</small>
+      {% if chart_payload.category_labels %}
+        <div class="chart-box chart-box-tall">
+          <canvas id="reportsPieChart"></canvas>
+        </div>
+      {% else %}
+        <div class="text-center py-5 text-muted small">No category data for this filter.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-7">
+    <div class="card-modern p-4 h-100">
+      <h2 class="h6 fw-bold mb-1">Monthly Expense Bar Chart</h2>
+      <small class="text-muted d-block mb-3">Last 6 months ending {{ selected_month }}{% if selected_category %} ({{ selected_category }}){% endif %}</small>
+      <div class="chart-box chart-box-tall">
+        <canvas id="reportsMonthlyBarChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Daily Expense Chart -->
+<div class="card-modern p-4 mb-4">
+  <h2 class="h6 fw-bold mb-1">Daily Expense Report Chart</h2>
+  <small class="text-muted d-block mb-3">Day-by-day spending across {{ period_label }}</small>
+  {% if chart_payload.daily_labels %}
+    <div class="chart-box">
+      <canvas id="reportsDailyChart"></canvas>
+    </div>
+  {% else %}
+    <div class="text-center py-4 text-muted small">No daily expenses found for this period.</div>
+  {% endif %}
+</div>
+
+<!-- Detailed Tables: Category Breakdown + Daily Breakdown -->
+<div class="row g-4 mb-4">
+  <div class="col-12 col-lg-6">
+    <div class="card-modern overflow-hidden h-100">
+      <div class="p-4 pb-3 border-bottom">
+        <h2 class="h6 fw-bold mb-0">Category-wise Expense Analysis</h2>
+      </div>
+      {% if category_rows %}
+        <div class="table-responsive">
+          <table class="table table-modern align-middle">
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th class="text-end">Count</th>
+                <th class="text-end">Share</th>
+                <th class="text-end">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in category_rows %}
+                {% set meta = category_meta.get(row['category'], category_meta['Other']) %}
+                {% set share = (row['total'] / kpis.total_spent * 100) if kpis.total_spent > 0 else 0 %}
+                <tr>
+                  <td>
+                    <span class="category-pill">
+                      <i class="bi {{ meta['icon'] }}" style="color: {{ meta['color'] }};"></i>
+                      {{ row['category'] }}
+                    </span>
+                  </td>
+                  <td class="text-end text-muted">{{ row['tx_count'] }}</td>
+                  <td class="text-end text-muted">{{ "%.1f"|format(share) }}%</td>
+                  <td class="text-end fw-bold">{{ cur }}{{ "%.2f"|format(row['total']) }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="p-4 text-center text-muted small">No category records for this period.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-6">
+    <div class="card-modern overflow-hidden h-100">
+      <div class="p-4 pb-3 border-bottom">
+        <h2 class="h6 fw-bold mb-0">Daily Expense Report Table</h2>
+      </div>
+      {% if daily_rows %}
+        <div class="table-responsive">
+          <table class="table table-modern align-middle">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th class="text-end">Transactions</th>
+                <th class="text-end">Daily Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in daily_rows %}
+                <tr>
+                  <td class="fw-medium">{{ row['expense_date'] }}</td>
+                  <td class="text-end text-muted">{{ row['tx_count'] }}</td>
+                  <td class="text-end fw-bold">{{ cur }}{{ "%.2f"|format(row['total']) }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="p-4 text-center text-muted small">No daily records for this period.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Monthly Expense Report Table + Filtered Transactions -->
+<div class="row g-4">
+  <div class="col-12 col-lg-5">
+    <div class="card-modern overflow-hidden h-100">
+      <div class="p-4 pb-3 border-bottom">
+        <h2 class="h6 fw-bold mb-0">Monthly Expense Report (6 Months)</h2>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-modern align-middle">
+          <thead>
+            <tr>
+              <th>Month</th>
+              <th class="text-end">Expenses</th>
+              <th class="text-end">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in monthly_report|reverse %}
+              <tr>
+                <td class="fw-medium">{{ row.label }}</td>
+                <td class="text-end text-muted">{{ row.count }}</td>
+                <td class="text-end fw-bold">{{ cur }}{{ "%.2f"|format(row.total) }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-7">
+    <div class="card-modern overflow-hidden h-100">
+      <div class="p-4 pb-3 border-bottom d-flex justify-content-between align-items-center">
+        <div>
+          <h2 class="h6 fw-bold mb-0">Filtered Transactions</h2>
+          <small class="text-muted">{{ filtered_transactions|length }} matching records</small>
+        </div>
+        <a
+          href="{{ url_for('export_csv', category=selected_category, start_date=start_date, end_date=end_date) }}"
+          class="btn btn-soft btn-sm"
+        >
+          <i class="bi bi-download me-1"></i> CSV
+        </a>
+      </div>
+      {% if filtered_transactions %}
+        <div class="table-responsive" style="max-height: 360px;">
+          <table class="table table-modern align-middle">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Category</th>
+                <th>Description</th>
+                <th class="text-end">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in filtered_transactions %}
+                <tr>
+                  <td class="small text-muted text-nowrap">{{ item['expense_date'] }}</td>
+                  <td class="small fw-semibold">{{ item['category'] }}</td>
+                  <td>{{ item['description'] }}</td>
+                  <td class="text-end fw-bold text-nowrap">{{ cur }}{{ "%.2f"|format(item['amount']) }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="p-4 text-center text-muted small">No transactions match the selected filters.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const cur = {{ g.user['currency_symbol']|tojson }};
+    const payload = {{ chart_payload|tojson }};
+
+    if (payload.category_labels.length > 0) {
+      renderCategoryPieChart(
+        "reportsPieChart",
+        payload.category_labels,
+        payload.category_totals,
+        payload.category_colors,
+        cur
+      );
+    }
+
+    renderBarChart(
+      "reportsMonthlyBarChart",
+      payload.monthly_labels,
+      payload.monthly_totals,
+      cur,
+      "Monthly Spending"
+    );
+
+    if (payload.daily_labels.length > 0) {
+      renderBarChart(
+        "reportsDailyChart",
+        payload.daily_labels,
+        payload.daily_totals,
+        cur,
+        "Daily Spending"
+      );
+    }
+  });
+</script>
+{% endblock %}
