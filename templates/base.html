@@ -78,7 +78,7 @@
           </div>
           <div class="min-w-0">
             <div class="fw-semibold text-truncate small">{{ g.user['full_name'] }}</div>
-            <div class="text-muted text-truncate" style="font-size: 0.75rem;">{{ g.user['semester'] or 'Student' }}</div>
+            <div class="text-muted text-truncate" style="font-size: 0.75rem;">{{ g.user['college'] or 'Student' }}</div>
           </div>
         </div>
         <a href="{{ url_for('logout') }}" class="btn btn-outline-danger btn-sm w-100 rounded-3">

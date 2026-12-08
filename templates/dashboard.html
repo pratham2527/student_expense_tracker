@@ -4,7 +4,7 @@
 {% block page_subheading %}Overview for {{ current_month_label }}{% endblock %}
 
 {% block content %}
-{% set cur = g.user['currency_symbol'] %}
+{% set cur = currency_symbol %}
 
 <!-- Budget Status Banner -->
 {% if budget_summary.status == 'exceeded' %}
@@ -262,7 +262,7 @@
 {% block scripts %}
 <script>
   document.addEventListener("DOMContentLoaded", () => {
-    const cur = {{ g.user['currency_symbol']|tojson }};
+    const cur = {{ currency_symbol|tojson }};
     const catLabels = {{ chart_data.category_labels|tojson }};
     const catTotals = {{ chart_data.category_totals|tojson }};
     const catColors = {{ chart_data.category_colors|tojson }};

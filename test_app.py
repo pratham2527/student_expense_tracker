@@ -25,15 +25,13 @@ class StudentExpenseTrackerTestCase(unittest.TestCase):
         if os.path.exists(self.temp_db_path):
             os.remove(self.temp_db_path)
 
-    def _register(self, name="Test Student", email="test@college.edu", password="Password123"):
+    def _register(self, name="Test Student", email="test@college.edu", password="Password123", college="Demo Engineering College"):
         return self.client.post(
             "/register",
             data={
                 "full_name": name,
                 "email": email,
-                "college": "Demo Engineering College",
-                "semester": "5th Semester CSE",
-                "currency_symbol": "₹",
+                "college": college,
                 "password": password,
                 "confirm_password": password,
             },
@@ -60,6 +58,10 @@ class StudentExpenseTrackerTestCase(unittest.TestCase):
         self.assertIn(b"Monthly Expenses", resp.data)
 
     def test_register_login_logout_and_duplicate_email(self):
+        # Missing college name must be rejected
+        missing_college_resp = self._register("No College", "nocollege@college.edu", "Secret99", college="")
+        self.assertIn(b"College / University name is required", missing_college_resp.data)
+
         resp = self._register("Riya Verma", "riya@college.edu", "Secret99")
         self.assertEqual(resp.status_code, 200)
         self.assertIn(b"Riya Verma", resp.data)
@@ -239,12 +241,11 @@ class StudentExpenseTrackerTestCase(unittest.TestCase):
                 "action": "update_profile",
                 "full_name": "Analytics Pro",
                 "college": "NIT Demo",
-                "semester": "6th Semester CSE",
-                "currency_symbol": "$",
             },
             follow_redirects=True,
         )
         self.assertIn(b"Analytics Pro", prof_resp.data)
+        self.assertIn(b"NIT Demo", prof_resp.data)
 
         pwd_resp = self.client.post(
             "/profile",

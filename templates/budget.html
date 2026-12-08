@@ -4,7 +4,7 @@
 {% block page_subheading %}Set monthly spending limits and monitor utilization{% endblock %}
 
 {% block content %}
-{% set cur = g.user['currency_symbol'] %}
+{% set cur = currency_symbol %}
 
 <!-- Exceeded / Warning Alert -->
 {% if summary.status == 'exceeded' %}

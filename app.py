@@ -63,7 +63,7 @@ CATEGORY_META = {
     "Other": {"icon": "bi-grid-fill", "color": "#64748b"},
 }
 
-CURRENCY_OPTIONS = ["₹", "$", "€", "£"]
+CURRENCY_SYMBOL = "₹"
 EMAIL_REGEX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
@@ -104,9 +104,7 @@ def init_db():
             full_name TEXT NOT NULL,
             email TEXT UNIQUE NOT NULL,
             password_hash TEXT NOT NULL,
-            college TEXT DEFAULT '',
-            semester TEXT DEFAULT '5th Semester CSE',
-            currency_symbol TEXT DEFAULT '₹',
+            college TEXT NOT NULL,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
 
@@ -138,6 +136,12 @@ def init_db():
         """
     )
 
+    # Migrate existing database if legacy columns are present
+    user_cols = {row["name"] for row in cursor.execute("PRAGMA table_info(users)").fetchall()}
+    for legacy_col in ("semester", "currency_symbol"):
+        if legacy_col in user_cols:
+            cursor.execute(f"ALTER TABLE users DROP COLUMN {legacy_col}")
+
     # Seed one demo student account only when the database has no users yet
     user_count = cursor.execute("SELECT COUNT(*) FROM users").fetchone()[0]
     if user_count == 0:
@@ -152,16 +156,14 @@ def _seed_demo_account(cursor):
     demo_hash = generate_password_hash("Student@123")
     cursor.execute(
         """
-        INSERT INTO users (full_name, email, password_hash, college, semester, currency_symbol)
-        VALUES (?, ?, ?, ?, ?, ?)
+        INSERT INTO users (full_name, email, password_hash, college)
+        VALUES (?, ?, ?, ?)
         """,
         (
             "Aarav Sharma",
             "demo@student.edu",
             demo_hash,
             "Institute of Engineering & Technology",
-            "5th Semester CSE",
-            "₹",
         ),
     )
     demo_user_id = cursor.lastrowid
@@ -283,7 +285,7 @@ def inject_template_globals():
     return {
         "categories": CATEGORIES,
         "category_meta": CATEGORY_META,
-        "currency_options": CURRENCY_OPTIONS,
+        "currency_symbol": CURRENCY_SYMBOL,
         "current_year": date.today().year,
         "current_month_str": date.today().strftime("%Y-%m"),
         "today_str": date.today().strftime("%Y-%m-%d"),
@@ -428,8 +430,6 @@ def register():
         full_name = request.form.get("full_name", "").strip()
         email = request.form.get("email", "").strip().lower()
         college = request.form.get("college", "").strip()
-        semester = request.form.get("semester", "5th Semester CSE").strip() or "5th Semester CSE"
-        currency_symbol = request.form.get("currency_symbol", "₹").strip()
         password = request.form.get("password", "")
         confirm_password = request.form.get("confirm_password", "")
 
@@ -438,12 +438,12 @@ def register():
             errors.append("Full name must be between 2 and 80 characters.")
         if not EMAIL_REGEX.match(email):
             errors.append("Please enter a valid email address.")
+        if len(college) < 2 or len(college) > 120:
+            errors.append("College / University name is required (2 to 120 characters).")
         if len(password) < 6:
             errors.append("Password must be at least 6 characters long.")
         if password != confirm_password:
             errors.append("Passwords do not match.")
-        if currency_symbol not in CURRENCY_OPTIONS:
-            currency_symbol = "₹"
 
         db = get_db()
         if not errors:
@@ -462,18 +462,16 @@ def register():
                     "full_name": full_name,
                     "email": email,
                     "college": college,
-                    "semester": semester,
-                    "currency_symbol": currency_symbol,
                 },
             )
 
         password_hash = generate_password_hash(password)
         cursor = db.execute(
             """
-            INSERT INTO users (full_name, email, password_hash, college, semester, currency_symbol)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO users (full_name, email, password_hash, college)
+            VALUES (?, ?, ?, ?)
             """,
-            (full_name, email, password_hash, college, semester, currency_symbol),
+            (full_name, email, password_hash, college),
         )
         db.commit()
 
@@ -879,7 +877,7 @@ def export_csv():
 
     output = io.StringIO()
     writer = csv.writer(output)
-    writer.writerow(["Date", "Category", "Description", f"Amount ({g.user['currency_symbol']})"])
+    writer.writerow(["Date", "Category", "Description", f"Amount ({CURRENCY_SYMBOL})"])
     for row in rows:
         writer.writerow([row["expense_date"], row["category"], row["description"], f"{row['amount']:.2f}"])
 
@@ -1218,23 +1216,21 @@ def profile():
         if action == "update_profile":
             full_name = request.form.get("full_name", "").strip()
             college = request.form.get("college", "").strip()
-            semester = request.form.get("semester", "").strip() or "5th Semester CSE"
-            currency_symbol = request.form.get("currency_symbol", "₹").strip()
 
             if len(full_name) < 2 or len(full_name) > 80:
                 flash("Full name must be between 2 and 80 characters.", "danger")
                 return redirect(url_for("profile"))
-
-            if currency_symbol not in CURRENCY_OPTIONS:
-                currency_symbol = "₹"
+            if len(college) < 2 or len(college) > 120:
+                flash("College / University name is required (2 to 120 characters).", "danger")
+                return redirect(url_for("profile"))
 
             db.execute(
                 """
                 UPDATE users
-                SET full_name = ?, college = ?, semester = ?, currency_symbol = ?
+                SET full_name = ?, college = ?
                 WHERE id = ?
                 """,
-                (full_name, college, semester, currency_symbol, user_id),
+                (full_name, college, user_id),
             )
             db.commit()
             flash("Profile updated successfully!", "success")

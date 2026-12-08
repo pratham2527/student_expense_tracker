@@ -4,7 +4,7 @@
 {% block page_subheading %}Search, filter, edit, or export your saved expenses{% endblock %}
 
 {% block content %}
-{% set cur = g.user['currency_symbol'] %}
+{% set cur = currency_symbol %}
 
 <!-- Filter Bar -->
 <div class="card-modern p-4 mb-4">

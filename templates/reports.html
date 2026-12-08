@@ -4,7 +4,7 @@
 {% block page_subheading %}Daily, monthly, and category-wise financial insights{% endblock %}
 
 {% block content %}
-{% set cur = g.user['currency_symbol'] %}
+{% set cur = currency_symbol %}
 
 <!-- Filter Controls -->
 <div class="card-modern p-4 mb-4">
@@ -270,7 +270,7 @@
 {% block scripts %}
 <script>
   document.addEventListener("DOMContentLoaded", () => {
-    const cur = {{ g.user['currency_symbol']|tojson }};
+    const cur = {{ currency_symbol|tojson }};
     const payload = {{ chart_payload|tojson }};
 
     if (payload.category_labels.length > 0) {

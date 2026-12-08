@@ -54,37 +54,19 @@
             />
           </div>
 
-          <div class="col-md-6">
-            <label for="college" class="form-label fw-semibold small">College / University</label>
+          <div class="col-12">
+            <label for="college" class="form-label fw-semibold small">College / University <span class="text-danger">*</span></label>
             <input
               type="text"
               class="form-control"
               id="college"
               name="college"
               value="{{ form_data.get('college', '') }}"
-              placeholder="Optional"
+              placeholder="e.g. Institute of Engineering & Technology"
+              minlength="2"
+              maxlength="120"
+              required
             />
-          </div>
-
-          <div class="col-md-4">
-            <label for="semester" class="form-label fw-semibold small">Semester / Branch</label>
-            <input
-              type="text"
-              class="form-control"
-              id="semester"
-              name="semester"
-              value="{{ form_data.get('semester', '5th Semester CSE') }}"
-              placeholder="5th Semester CSE"
-            />
-          </div>
-
-          <div class="col-md-2">
-            <label for="currency_symbol" class="form-label fw-semibold small">Currency</label>
-            <select class="form-select" id="currency_symbol" name="currency_symbol">
-              {% for sym in currency_options %}
-                <option value="{{ sym }}" {% if form_data.get('currency_symbol', '₹') == sym %}selected{% endif %}>{{ sym }}</option>
-              {% endfor %}
-            </select>
           </div>
 
           <div class="col-md-6">

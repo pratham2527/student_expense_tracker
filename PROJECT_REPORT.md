@@ -42,9 +42,7 @@ Stores registered student profiles and hashed credentials.
 | `full_name` | `TEXT` | `NOT NULL` | Student's full name |
 | `email` | `TEXT` | `UNIQUE NOT NULL` | Login email address |
 | `password_hash` | `TEXT` | `NOT NULL` | Werkzeug hashed password |
-| `college` | `TEXT` | `DEFAULT ''` | College or university name |
-| `semester` | `TEXT` | `DEFAULT '5th Semester CSE'` | Academic semester/branch |
-| `currency_symbol` | `TEXT` | `DEFAULT '₹'` | Preferred display currency (`₹`, `$`, `€`, `£`) |
+| `college` | `TEXT` | `NOT NULL` | College or university name |
 | `created_at` | `TIMESTAMP` | `DEFAULT CURRENT_TIMESTAMP` | Account creation timestamp |
 
 ### Table 2: `expenses`
@@ -98,7 +96,7 @@ Stores monthly budget limits per user per month.
 ## 5. Entity-Relationship (ER) Diagram Description
 
 - **Entities & Attributes:**
-  - `USER` (`id` [PK], `full_name`, `email`, `password_hash`, `college`, `semester`, `currency_symbol`, `created_at`)
+  - `USER` (`id` [PK], `full_name`, `email`, `password_hash`, `college`, `created_at`)
   - `EXPENSE` (`id` [PK], `user_id` [FK], `amount`, `category`, `expense_date`, `description`, `created_at`)
   - `BUDGET` (`id` [PK], `user_id` [FK], `month`, `monthly_limit`, `updated_at`)
 - **Relationships & Cardinality:**

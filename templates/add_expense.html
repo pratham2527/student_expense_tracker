@@ -27,10 +27,10 @@
         <div class="row g-3 mb-4">
           <div class="col-md-6">
             <label for="amount" class="form-label fw-semibold small">
-              Amount ({{ g.user['currency_symbol'] }}) <span class="text-danger">*</span>
+              Amount ({{ currency_symbol }}) <span class="text-danger">*</span>
             </label>
             <div class="input-group">
-              <span class="input-group-text bg-light fw-bold">{{ g.user['currency_symbol'] }}</span>
+              <span class="input-group-text bg-light fw-bold">{{ currency_symbol }}</span>
               <input
                 type="number"
                 step="0.01"
