@@ -1,4 +1,4 @@
-# Project Documentation — Student Expense Tracker
+# Project Documentation — Bumble Expense App
 **Course:** B.Tech 5th Semester Computer Science & Engineering (Mini Project)
 
 ---
@@ -7,7 +7,7 @@
 
 Managing limited monthly allowances and hostel/commute expenses is a daily challenge for college students. Many students rely on memory or scattered notes, leading to overspending before the end of the month and little visibility into where their money goes.
 
-The **Student Expense Tracker** is a full-stack web application built with **Python Flask**, **SQLite**, **Bootstrap 5**, and **Chart.js** that provides students with a structured, secure, and visually intuitive platform to record daily expenses, categorize spending across eight student-focused categories, define monthly budgets, and monitor real-time utilization. Interactive pie and bar charts summarize daily, monthly, and category-wise spending patterns, while budget alerts warn users when spending approaches or exceeds their monthly limit. Each student account is protected with password hashing and strict per-user data isolation.
+The **Bumble Expense App** is a full-stack web application built with **Python Flask**, **SQLite**, **Bootstrap 5**, and **Chart.js** that provides students with a structured, secure, and visually intuitive platform to record daily expenses, categorize spending across eight student-focused categories, define monthly budgets, customize between three appearance themes (Bumblebee Yellow, Stealth Black, and Cyber Purple), and monitor real-time utilization. Interactive pie and bar charts summarize daily, monthly, and category-wise spending patterns, while budget alerts warn users when spending approaches or exceeds their monthly limit. Each student account is protected with password hashing and strict per-user data isolation.
 
 ---
 
@@ -43,6 +43,7 @@ Stores registered student profiles and hashed credentials.
 | `email` | `TEXT` | `UNIQUE NOT NULL` | Login email address |
 | `password_hash` | `TEXT` | `NOT NULL` | Werkzeug hashed password |
 | `college` | `TEXT` | `NOT NULL` | College or university name |
+| `theme` | `TEXT` | `NOT NULL DEFAULT 'yellow'` | App theme (`yellow`, `black`, `purple`) |
 | `created_at` | `TIMESTAMP` | `DEFAULT CURRENT_TIMESTAMP` | Account creation timestamp |
 
 ### Table 2: `expenses`
@@ -80,7 +81,7 @@ Stores monthly budget limits per user per month.
 
 ### Level 0 (Context Diagram)
 - **External Entity:** `Student User`
-- **Central Process:** `0.0 Student Expense Tracker System`
+- **Central Process:** `0.0 Bumble Expense App System`
 - **Data Flows:**
   - `Student User` $\rightarrow$ Registration/Login credentials, Expense entries, Budget limits, Filter criteria, Profile updates $\rightarrow$ `0.0 System`
   - `0.0 System` $\rightarrow$ Dashboard KPIs, Charts & Reports, Transaction History, Budget Alerts, CSV Export $\rightarrow$ `Student User`
@@ -96,7 +97,7 @@ Stores monthly budget limits per user per month.
 ## 5. Entity-Relationship (ER) Diagram Description
 
 - **Entities & Attributes:**
-  - `USER` (`id` [PK], `full_name`, `email`, `password_hash`, `college`, `created_at`)
+  - `USER` (`id` [PK], `full_name`, `email`, `password_hash`, `college`, `theme`, `created_at`)
   - `EXPENSE` (`id` [PK], `user_id` [FK], `amount`, `category`, `expense_date`, `description`, `created_at`)
   - `BUDGET` (`id` [PK], `user_id` [FK], `month`, `monthly_limit`, `updated_at`)
 - **Relationships & Cardinality:**

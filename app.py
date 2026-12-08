@@ -1,9 +1,10 @@
 """
-Student Expense Tracker - Flask Backend Application
+Bumble Expense App - Flask Backend Application
 B.Tech 5th Semester CSE Mini Project
 
 Provides user authentication, expense CRUD operations, monthly budget tracking,
-and financial analytics backed by SQLite.
+multi-theme support (Bumblebee Yellow, Stealth Black, Cyber Purple), and
+financial analytics backed by SQLite.
 """
 
 import csv
@@ -63,7 +64,26 @@ CATEGORY_META = {
     "Other": {"icon": "bi-grid-fill", "color": "#64748b"},
 }
 
+APP_NAME = "Bumble Expense App"
 CURRENCY_SYMBOL = "₹"
+THEME_OPTIONS = ["yellow", "black", "purple"]
+THEME_META = {
+    "yellow": {
+        "name": "Bumblebee Yellow",
+        "subtitle": "Transformers Bumblebee gold & carbon black",
+        "swatch": "linear-gradient(135deg, #facc15 0%, #eab308 65%, #111827 100%)",
+    },
+    "black": {
+        "name": "Stealth Black",
+        "subtitle": "Dark obsidian mode with Bumblebee gold highlights",
+        "swatch": "linear-gradient(135deg, #0b0d12 0%, #1f2937 65%, #facc15 100%)",
+    },
+    "purple": {
+        "name": "Cyber Purple",
+        "subtitle": "Royal violet & indigo gradient theme",
+        "swatch": "linear-gradient(135deg, #6d28d9 0%, #7c3aed 60%, #4f46e5 100%)",
+    },
+}
 EMAIL_REGEX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
@@ -105,6 +125,7 @@ def init_db():
             email TEXT UNIQUE NOT NULL,
             password_hash TEXT NOT NULL,
             college TEXT NOT NULL,
+            theme TEXT NOT NULL DEFAULT 'yellow',
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
 
@@ -136,11 +157,13 @@ def init_db():
         """
     )
 
-    # Migrate existing database if legacy columns are present
+    # Migrate existing database if legacy columns exist or theme column is missing
     user_cols = {row["name"] for row in cursor.execute("PRAGMA table_info(users)").fetchall()}
     for legacy_col in ("semester", "currency_symbol"):
         if legacy_col in user_cols:
             cursor.execute(f"ALTER TABLE users DROP COLUMN {legacy_col}")
+    if "theme" not in user_cols:
+        cursor.execute("ALTER TABLE users ADD COLUMN theme TEXT NOT NULL DEFAULT 'yellow'")
 
     # Seed one demo student account only when the database has no users yet
     user_count = cursor.execute("SELECT COUNT(*) FROM users").fetchone()[0]
@@ -281,11 +304,19 @@ def load_logged_in_user():
 
 @app.context_processor
 def inject_template_globals():
-    """Make shared constants available in all Jinja templates."""
+    """Make shared constants and active user theme available in all templates."""
+    active_theme = "yellow"
+    if g.user is not None and "theme" in g.user.keys() and g.user["theme"] in THEME_OPTIONS:
+        active_theme = g.user["theme"]
+
     return {
+        "app_name": APP_NAME,
         "categories": CATEGORIES,
         "category_meta": CATEGORY_META,
         "currency_symbol": CURRENCY_SYMBOL,
+        "active_theme": active_theme,
+        "theme_options": THEME_OPTIONS,
+        "theme_meta": THEME_META,
         "current_year": date.today().year,
         "current_month_str": date.today().strftime("%Y-%m"),
         "today_str": date.today().strftime("%Y-%m-%d"),
@@ -1234,6 +1265,20 @@ def profile():
             )
             db.commit()
             flash("Profile updated successfully!", "success")
+            return redirect(url_for("profile"))
+
+        if action == "update_theme":
+            selected_theme = request.form.get("theme", "yellow").strip().lower()
+            if selected_theme not in THEME_OPTIONS:
+                flash("Invalid theme selection.", "danger")
+                return redirect(url_for("profile"))
+
+            db.execute(
+                "UPDATE users SET theme = ? WHERE id = ?",
+                (selected_theme, user_id),
+            )
+            db.commit()
+            flash(f"App theme switched to {THEME_META[selected_theme]['name']}!", "success")
             return redirect(url_for("profile"))
 
         if action == "change_password":

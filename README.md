@@ -1,6 +1,6 @@
-# Student Expense Tracker
+# Bumble Expense App
 
-A full-stack B.Tech 5th Semester CSE mini project built with **Python Flask**, **SQLite**, **Bootstrap 5**, **Chart.js**, and vanilla **JavaScript** to help college students track daily expenses, manage monthly budgets, and analyze financial habits.
+A full-stack B.Tech 5th Semester CSE mini project built with **Python Flask**, **SQLite**, **Bootstrap 5**, **Chart.js**, and vanilla **JavaScript** to help college students track daily expenses, manage monthly budgets, and analyze financial habits. Features a Transformers Bumblebee-inspired default yellow theme plus **Stealth Black** and **Cyber Purple** themes inside App Settings.
 
 ---
 
@@ -12,7 +12,7 @@ A full-stack B.Tech 5th Semester CSE mini project built with **Python Flask**, *
 - **8 Expense Categories:** Food, Transportation, Education, Shopping, Entertainment, Accommodation, Healthcare, and Other.
 - **Budget Management:** Set monthly spending limits, track remaining balance and utilization percentage, view warning (>= 80%) and over-budget (> 100%) alerts, and inspect monthly budget history.
 - **Reports & Analytics:** Interactive category pie/doughnut chart, 6-month bar chart, daily spending chart, and filterable daily/monthly/category tables.
-- **Student Profile:** Update profile details (full name and mandatory college/university) and securely change password.
+- **App Settings & Profile:** Switch between **Bumblebee Yellow** (default), **Stealth Black**, and **Cyber Purple** themes, update profile details (full name and mandatory college/university), and securely change password.
 - **Strict User Isolation:** Every SQL query filters by `user_id` so users can only view, edit, or delete their own records.
 
 ---

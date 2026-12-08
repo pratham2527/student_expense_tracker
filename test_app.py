@@ -1,7 +1,7 @@
 """
-Automated End-to-End Test Suite for Student Expense Tracker
+Automated End-to-End Test Suite for Bumble Expense App
 Tests authentication, authorization, CRUD operations, budgets, reports,
-validation, and user data isolation against SQLite.
+validation, 3-theme switching, and user data isolation against SQLite.
 """
 
 import os
@@ -246,6 +246,19 @@ class StudentExpenseTrackerTestCase(unittest.TestCase):
         )
         self.assertIn(b"Analytics Pro", prof_resp.data)
         self.assertIn(b"NIT Demo", prof_resp.data)
+
+        # Default Bumblebee yellow theme & switching across black and purple
+        dash_default = self.client.get("/dashboard")
+        self.assertIn(b'data-theme="yellow"', dash_default.data)
+
+        for theme_key in ("black", "purple", "yellow"):
+            theme_resp = self.client.post(
+                "/profile",
+                data={"action": "update_theme", "theme": theme_key},
+                follow_redirects=True,
+            )
+            self.assertEqual(theme_resp.status_code, 200)
+            self.assertIn(f'data-theme="{theme_key}"'.encode(), theme_resp.data)
 
         pwd_resp = self.client.post(
             "/profile",

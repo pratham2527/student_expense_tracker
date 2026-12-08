@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="{{ active_theme }}">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{% block title %}Student Expense Tracker{% endblock %}</title>
+  <title>{% block title %}Bumble Expense App{% endblock %}</title>
 
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -28,11 +28,11 @@
     <aside id="appSidebar" class="sidebar">
       <div class="sidebar-brand">
         <div class="brand-icon">
-          <i class="bi bi-wallet2"></i>
+          <i class="bi bi-lightning-charge-fill"></i>
         </div>
         <div class="flex-grow-1">
-          <div class="brand-title">ExpenseTrack</div>
-          <div class="brand-subtitle">Student Finance Hub</div>
+          <div class="brand-title">Bumble Expense</div>
+          <div class="brand-subtitle">Bumble Expense App</div>
         </div>
         <button id="sidebarCloseBtn" class="btn btn-sm btn-light d-lg-none" type="button" aria-label="Close menu">
           <i class="bi bi-x-lg"></i>
@@ -67,7 +67,7 @@
         <div class="nav-section-label mt-2">Account</div>
         <a href="{{ url_for('profile') }}" class="sidebar-link {% if active_page == 'profile' %}active{% endif %}">
           <i class="bi bi-person-circle"></i>
-          <span>Profile & Settings</span>
+          <span>App Settings & Profile</span>
         </a>
       </nav>
 

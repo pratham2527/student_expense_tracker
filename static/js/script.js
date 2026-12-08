@@ -1,7 +1,7 @@
 /**
- * Student Expense Tracker - Client-side Scripts
+ * Bumble Expense App - Client-side Scripts
  * Handles mobile sidebar navigation, category quick-select chips,
- * delete confirmation modal, and Chart.js rendering helpers.
+ * delete confirmation modal, and theme-aware Chart.js rendering helpers.
  */
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -11,6 +11,36 @@ document.addEventListener("DOMContentLoaded", () => {
   initPasswordMatch();
   autoDismissAlerts();
 });
+
+function getThemePalette() {
+  const theme = document.documentElement.getAttribute("data-theme") || "yellow";
+  if (theme === "black") {
+    return {
+      barStart: "rgba(250, 204, 21, 0.95)",
+      barEnd: "rgba(234, 179, 8, 0.6)",
+      textColor: "#cbd5e1",
+      gridColor: "rgba(148, 163, 184, 0.14)",
+      pieBorder: "#141821",
+    };
+  }
+  if (theme === "purple") {
+    return {
+      barStart: "rgba(124, 58, 237, 0.92)",
+      barEnd: "rgba(79, 70, 229, 0.58)",
+      textColor: "#475569",
+      gridColor: "rgba(148, 163, 184, 0.18)",
+      pieBorder: "#ffffff",
+    };
+  }
+  // Default: Transformers Bumblebee Yellow & Carbon
+  return {
+    barStart: "rgba(250, 204, 21, 0.95)",
+    barEnd: "rgba(202, 138, 4, 0.72)",
+    textColor: "#44403c",
+    gridColor: "rgba(17, 24, 39, 0.08)",
+    pieBorder: "#ffffff",
+  };
+}
 
 function initSidebarToggle() {
   const sidebar = document.getElementById("appSidebar");
@@ -137,6 +167,8 @@ function renderCategoryPieChart(canvasId, labels, values, colors, currencySymbol
   const canvas = document.getElementById(canvasId);
   if (!canvas || typeof Chart === "undefined") return null;
 
+  const palette = getThemePalette();
+
   return new Chart(canvas, {
     type: "doughnut",
     data: {
@@ -145,7 +177,7 @@ function renderCategoryPieChart(canvasId, labels, values, colors, currencySymbol
         {
           data: values,
           backgroundColor: colors,
-          borderColor: "#ffffff",
+          borderColor: palette.pieBorder,
           borderWidth: 2,
           hoverOffset: 8,
         },
@@ -159,6 +191,7 @@ function renderCategoryPieChart(canvasId, labels, values, colors, currencySymbol
         legend: {
           position: "bottom",
           labels: {
+            color: palette.textColor,
             usePointStyle: true,
             padding: 14,
             font: { size: 12 },
@@ -186,10 +219,11 @@ function renderBarChart(canvasId, labels, values, currencySymbol, datasetLabel =
   const canvas = document.getElementById(canvasId);
   if (!canvas || typeof Chart === "undefined") return null;
 
+  const palette = getThemePalette();
   const ctx = canvas.getContext("2d");
   const gradient = ctx.createLinearGradient(0, 0, 0, 280);
-  gradient.addColorStop(0, "rgba(79, 70, 229, 0.92)");
-  gradient.addColorStop(1, "rgba(37, 99, 235, 0.55)");
+  gradient.addColorStop(0, palette.barStart);
+  gradient.addColorStop(1, palette.barEnd);
 
   return new Chart(canvas, {
     type: "bar",
@@ -219,11 +253,13 @@ function renderBarChart(canvasId, labels, values, currencySymbol, datasetLabel =
       scales: {
         x: {
           grid: { display: false },
+          ticks: { color: palette.textColor },
         },
         y: {
           beginAtZero: true,
-          grid: { color: "rgba(148, 163, 184, 0.16)" },
+          grid: { color: palette.gridColor },
           ticks: {
+            color: palette.textColor,
             callback: (val) => `${currencySymbol}${val}`,
           },
         },

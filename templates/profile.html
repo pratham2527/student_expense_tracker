@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% block title %}Profile | Student Expense Tracker{% endblock %}
-{% block page_heading %}Student Profile{% endblock %}
-{% block page_subheading %}Manage your account details and security{% endblock %}
+{% block title %}App Settings & Profile | Bumble Expense App{% endblock %}
+{% block page_heading %}App Settings & Profile{% endblock %}
+{% block page_subheading %}Customize your Bumble Expense App theme, profile, and security{% endblock %}
 
 {% block content %}
 {% set cur = currency_symbol %}
@@ -55,8 +55,47 @@
     </div>
   </div>
 
-  <!-- Profile Details & Password Forms -->
+  <!-- App Settings, Profile Details & Password Forms -->
   <div class="col-12 col-lg-8">
+    <!-- App Settings: Theme Switcher -->
+    <div class="card-modern p-4 mb-4">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+          <h3 class="h6 fw-bold mb-1">
+            <i class="bi bi-palette-fill me-2 text-primary"></i>App Settings &mdash; Appearance Theme
+          </h3>
+          <p class="text-muted small mb-0">Switch instantly between Bumblebee Yellow, Stealth Black, and Cyber Purple.</p>
+        </div>
+        <span class="badge bg-warning-subtle text-dark border rounded-pill px-3 py-2">
+          Active: {{ theme_meta[active_theme]['name'] }}
+        </span>
+      </div>
+
+      <form method="POST" action="{{ url_for('profile') }}">
+        <input type="hidden" name="action" value="update_theme" />
+        <div class="theme-picker-grid">
+          {% for key in theme_options %}
+            {% set t = theme_meta[key] %}
+            <button
+              type="submit"
+              name="theme"
+              value="{{ key }}"
+              class="theme-option-card {% if active_theme == key %}active{% endif %}"
+            >
+              <div class="theme-swatch-bar" style="background: {{ t['swatch'] }};"></div>
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="fw-bold small">{{ t['name'] }}</span>
+                {% if active_theme == key %}
+                  <i class="bi bi-check-circle-fill text-primary"></i>
+                {% endif %}
+              </div>
+              <div class="text-muted" style="font-size: 0.76rem;">{{ t['subtitle'] }}</div>
+            </button>
+          {% endfor %}
+        </div>
+      </form>
+    </div>
+
     <div class="card-modern p-4 mb-4">
       <h3 class="h6 fw-bold mb-3">
         <i class="bi bi-person-lines-fill me-2 text-primary"></i>Update Profile Information
